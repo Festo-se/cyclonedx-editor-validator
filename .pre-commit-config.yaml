@@ -24,12 +24,12 @@ repos:
       # Run the formatter.
       - id: ruff-format
   - repo: https://github.com/astral-sh/ty-pre-commit
-    rev: v0.0.107
+    rev: v0.0.112
     hooks:
       - id: ty
   - repo: https://github.com/astral-sh/uv-pre-commit
     # uv version.
-    rev: 0.13.9
+    rev: 0.13.10
     hooks:
       - id: uv-lock
       - id: uv-export

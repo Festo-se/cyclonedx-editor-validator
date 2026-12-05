@@ -138,7 +138,7 @@ class Compositions(Operation):
     components in the SBOM as ``unknown``. This serves two goals:
 
     * The NTIA recommends that known unknowns be made explicit. See
-      https://www.ntia.gov/files/ntia/publications/sbom_minimum_elements_report.pdf
+      https://www.ntia.gov/files/ntia/publications/sbom_minimum_elements_report.pdf.
     * It is safer to err on the side of caution when making claims about completeness.
 
     This excludes the metadata component because any SBOM supplier should be able to state the

@@ -1,0 +1,91 @@
+[project]
+site_name = "CycloneDX Editor Validator Tool"
+site_description = "Tool for creating, modifying and validating CycloneDX SBOMs."
+site_url = "https://festo-se.github.io/cyclonedx-editor-validator/"
+repo_url = "https://github.com/Festo-se/cyclonedx-editor-validator/"
+repo_name = "Festo-se/cyclonedx-editor-validator"
+edit_uri = "edit/main/docs/source/"
+copyright = "Copyright &copy; Festo SE & Co. KG"
+docs_dir = "docs/source"
+site_dir = "site"
+# Rebuild the CLI reference when the argparse definitions change during `zensical serve`.
+watch = ["cdxev", "docs/macros.py"]
+extra_css = [
+  "https://www.festo.com/fonts/fonts.css",
+  "stylesheets/festo.css",
+]
+
+nav = [
+  { "Documentation" = [
+    "index.md",
+    "first_steps.md",
+    { "Usage" = [
+      "usage/index.md",
+      "usage/amend.md",
+      "usage/build-public.md",
+      "usage/init-sbom.md",
+      "usage/list.md",
+      "usage/merge.md",
+      "usage/set.md",
+      "usage/validate.md",
+      "usage/vex.md",
+    ] },
+    "known_limitations.md",
+  ] },
+  { "Further information" = [
+    "maintainers.md",
+    "CONTRIBUTING.md",
+  ] },
+]
+
+[project.theme]
+language = "en"
+logo = "assets/festo-logo.svg"
+favicon = "assets/favicon.svg"
+# The Festo font is loaded via extra_css instead of Google Fonts.
+font = false
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+  "toc.follow",
+]
+
+# Festo colors are defined in docs/source/stylesheets/festo.css. Dark is the default scheme.
+[[project.theme.palette]]
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to dark mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.inlinehilite = {}
+pymdownx.magiclink = {}
+pymdownx.superfences = {}
+
+# Generates the command-line reference from argparse, see docs/macros.py.
+# Only pages with `render_macros: true` in their front matter are processed.
+[project.markdown_extensions.zensical.extensions.macros]
+module_name = "docs/macros"
+render_by_default = false
+on_error_fail = true
+on_undefined = "strict"

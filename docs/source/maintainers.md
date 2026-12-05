@@ -1,6 +1,4 @@
-===========
-Maintainers
-===========
+# Maintainers
 
 The following people are currently principally responsible for development of this tool:
 

@@ -23,9 +23,9 @@ jobs:
         with:
           version-file: pyproject.toml
       - name: Install dependencies
-        run: uv sync --only-group docs --frozen
+        run: uv sync --no-group dev --frozen
       - name: Test build of documentation
-        run: uv run sphinx-build -a -E -W --keep-going docs/source/ docs/build/
+        run: uv run --no-sync zensical build --strict
 
   static_analysis:
 

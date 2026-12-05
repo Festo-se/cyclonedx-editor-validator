@@ -183,7 +183,7 @@ def create_parser() -> argparse.ArgumentParser:
         required=True,
         description=(
             "Determines the action to perform on the SBOM. Each command might have more options. "
-            "To get help on command options, use cdx-ev <command> --help."
+            "To get help on command options, use ``cdx-ev <command> --help.``"
         ),
     )
     create_amend_parser(subparsers)

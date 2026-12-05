@@ -1,0 +1,195 @@
+/*
+ * Festo corporate design for the Zensical theme.
+ * Colors, typography and table styles follow the design tokens of
+ * Festo UI Web Essentials (https://storybook.festo.design/).
+ */
+
+:root {
+  --festo-hero: #0091dc;
+  --festo-hero-dark: #0587cb;
+  --festo-hero-darker: #0a7eba;
+  --festo-hero-light: #c8e6fa;
+  --festo-hero-transparent: rgba(0, 145, 220, 0.1);
+  --festo-text: #333333;
+  --festo-sucanul: #f2f3f5;
+  --festo-border: #d8dce1;
+  --festo-green: #80ca3d;
+  --festo-orange: #ff9600;
+  --festo-red: #d50000;
+
+  /* Served by https://www.festo.com/fonts/fonts.css, falls back to the system font stack */
+  --md-text-font: "Festo";
+}
+
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: var(--festo-hero);
+  --md-primary-fg-color--light: var(--festo-hero-light);
+  --md-primary-fg-color--dark: var(--festo-hero-darker);
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: rgba(255, 255, 255, 0.7);
+}
+
+[data-md-color-accent="custom"] {
+  --md-accent-fg-color: var(--festo-hero-dark);
+  --md-accent-fg-color--transparent: var(--festo-hero-transparent);
+  --md-accent-bg-color: #ffffff;
+  --md-accent-bg-color--light: rgba(255, 255, 255, 0.7);
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-fg-color: var(--festo-text);
+  --md-typeset-color: var(--festo-text);
+  --md-typeset-a-color: var(--festo-hero);
+  --md-code-bg-color: var(--festo-sucanul);
+  --festo-table-border: var(--festo-sucanul);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: var(--festo-hero);
+  --festo-table-border: var(--md-default-fg-color--lightest);
+}
+
+/* Typography: Festo base size (16 px / 1.5) and heading scale (32/24/24/16 px) */
+.md-typeset {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.md-typeset h1 {
+  font-size: 2em;
+  font-weight: 700;
+  color: var(--md-typeset-color);
+}
+
+.md-typeset h2 {
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.md-typeset h3 {
+  font-size: 1.5em;
+  font-weight: 400;
+}
+
+.md-typeset h4 {
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.md-typeset a {
+  text-decoration: none;
+}
+
+.md-typeset a:hover,
+.md-typeset a:focus {
+  color: var(--festo-hero-dark);
+}
+
+/* Tables: no outer frame, 2px row separators, small bold headers */
+.md-typeset table:not([class]) {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: transparent;
+  border-bottom: 2px solid var(--festo-table-border);
+  font-size: 0.875em;
+  text-align: left;
+}
+
+.md-typeset table:not([class]) td {
+  border-top: none;
+  border-bottom: 2px solid var(--festo-table-border);
+  vertical-align: top;
+}
+
+.md-typeset table:not([class]) tbody tr:hover {
+  background-color: var(--festo-hero-transparent);
+  box-shadow: none;
+}
+
+/* Option names in the generated CLI reference should not wrap */
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
+
+/* Admonitions in Festo signal colors */
+.md-typeset .admonition.note,
+.md-typeset .admonition.info,
+.md-typeset .admonition.tip,
+.md-typeset details.note,
+.md-typeset details.info,
+.md-typeset details.tip {
+  border-color: var(--festo-hero);
+}
+
+.md-typeset .note > .admonition-title,
+.md-typeset .info > .admonition-title,
+.md-typeset .tip > .admonition-title,
+.md-typeset .note > summary,
+.md-typeset .info > summary,
+.md-typeset .tip > summary {
+  background-color: var(--festo-hero-transparent);
+}
+
+.md-typeset .note > .admonition-title::before,
+.md-typeset .info > .admonition-title::before,
+.md-typeset .tip > .admonition-title::before,
+.md-typeset .note > summary::before,
+.md-typeset .info > summary::before,
+.md-typeset .tip > summary::before {
+  background-color: var(--festo-hero);
+}
+
+.md-typeset .admonition.warning,
+.md-typeset details.warning {
+  border-color: var(--festo-orange);
+}
+
+.md-typeset .warning > .admonition-title,
+.md-typeset .warning > summary {
+  background-color: rgba(255, 150, 0, 0.1);
+}
+
+.md-typeset .warning > .admonition-title::before,
+.md-typeset .warning > summary::before {
+  background-color: var(--festo-orange);
+}
+
+.md-typeset .admonition.danger,
+.md-typeset .admonition.failure,
+.md-typeset details.danger,
+.md-typeset details.failure {
+  border-color: var(--festo-red);
+}
+
+.md-typeset .danger > .admonition-title,
+.md-typeset .failure > .admonition-title,
+.md-typeset .danger > summary,
+.md-typeset .failure > summary {
+  background-color: rgba(213, 0, 0, 0.1);
+}
+
+.md-typeset .danger > .admonition-title::before,
+.md-typeset .failure > .admonition-title::before,
+.md-typeset .danger > summary::before,
+.md-typeset .failure > summary::before {
+  background-color: var(--festo-red);
+}
+
+.md-typeset .admonition.success,
+.md-typeset details.success {
+  border-color: var(--festo-green);
+}
+
+.md-typeset .success > .admonition-title,
+.md-typeset .success > summary {
+  background-color: rgba(128, 202, 61, 0.1);
+}
+
+.md-typeset .success > .admonition-title::before,
+.md-typeset .success > summary::before {
+  background-color: var(--festo-green);
+}

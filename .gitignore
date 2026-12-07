@@ -8,7 +8,7 @@ __pycache__/
 
 # Build directories
 dist/
-docs/build/
+site/
 
 # Virtualenvs
 .venv/

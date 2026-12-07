@@ -1,0 +1,7 @@
+# CycloneDX Editor Validator Tool
+
+This command-line tool performs various actions on [CycloneDX](https://cyclonedx.org/) SBOMs. It allows you to modify, merge and validate your Software Bill of Materials (SBOM).
+Originally, it was created to validate CycloneDX SBOMs against not only official schema, which is already supported by [cyclonedx-cli](https://github.com/CycloneDX/cyclonedx-cli), but also custom schemas.
+Please note that even though we are speaking of "SBOMs", the tool does not have any limitation regarding the variant of CycloneDX BOMs, e.g., it also works with BOMs having only "hardware" included.
+
+This tool also offers command to amend and set, respectively editing information within a BOM. In addition the tool supports merging two or more BOMs.

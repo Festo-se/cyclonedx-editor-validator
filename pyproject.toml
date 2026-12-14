@@ -45,7 +45,7 @@ dev = [
     "ruff==0.17.6",
 ]
 docs = [
-    "zensical==0.1.5",
+    "zensical==0.1.6",
 ]
 
 [tool.uv]

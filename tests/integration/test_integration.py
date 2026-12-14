@@ -1190,6 +1190,29 @@ class TestValidate:
         assert len(report) == 1
         assert "check_name" in report[0]
 
+    def test_sarif(self, argv: Callable[..., None], data_dir: Path, tmp_path: Path):
+        report_path = tmp_path / "results.sarif"
+        argv(
+            "validate",
+            "--report-format",
+            "sarif",
+            "--report-path",
+            str(report_path),
+            str(data_dir / "validate" / "invalid" / "default" / "laravel_1.4.cdx.json"),
+        )
+        exit_code, *_ = run_main()
+
+        assert exit_code == Status.VALIDATION_ERROR
+
+        assert report_path.is_file()
+        with open(report_path, encoding="utf_8_sig") as f:
+            report = json.load(f)
+        assert report["version"] == "2.1.0"
+        results = report["runs"][0]["results"]
+        assert len(results) == 1
+        assert results[0]["level"] == "error"
+        assert results[0]["ruleId"] == "invalid-sbom"
+
     def test_custom_filename_pattern(
         self,
         argv: Callable[..., None],

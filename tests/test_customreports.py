@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import json
 import logging
 import os
 import unittest
@@ -8,7 +9,12 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 import cdxev.log as log
-from cdxev.validator.customreports import GitLabCQReporter, WarningsNgReporter, _fingerprint
+from cdxev.validator.customreports import (
+    GitLabCQReporter,
+    SarifReporter,
+    WarningsNgReporter,
+    _fingerprint,
+)
 
 
 # noinspection PyUnresolvedReferences
@@ -203,3 +209,96 @@ class TestGitLabCQReporter(unittest.TestCase):
             '[\n    {\n        "issue": "1"\n    }' + ',\n    {\n        "issue": "2"\n    }\n]'
         )
         self.assertEqual(self.target.write.call_args[0][0], expected_output)
+
+
+class TestSarifReporter(unittest.TestCase):
+    @staticmethod
+    def _record(
+        msg: log.LogMessage | str,
+        exc_info: tuple[None, None, mock.MagicMock] | None = None,
+        levelno: int = logging.ERROR,
+    ) -> mock.MagicMock:
+        record = mock.MagicMock()
+        record.msg = msg
+        record.exc_info = exc_info
+        record.levelno = levelno
+        return record
+
+    def test_emit(self):
+        reporter = SarifReporter(Path("sboms") / "bom.json", mock.MagicMock())
+        msg = log.LogMessage("Invalid SBOM", "Missing name", "pkg:foo", 10)
+        reporter.emit(self._record(msg))
+
+        self.assertEqual(
+            reporter.results,
+            [
+                {
+                    "ruleId": "invalid-sbom",
+                    "level": "error",
+                    "message": {"text": "Missing name"},
+                    "partialFingerprints": {
+                        SarifReporter.FINGERPRINT_KEY: _fingerprint(
+                            Path("sboms") / "bom.json", msg
+                        )
+                    },
+                    "locations": [
+                        {
+                            "physicalLocation": {
+                                "artifactLocation": {"uri": "sboms/bom.json"},
+                                "region": {"startLine": 10},
+                            },
+                            "logicalLocations": [{"name": "pkg:foo"}],
+                        }
+                    ],
+                }
+            ],
+        )
+
+    def test_rules_are_deduplicated(self):
+        reporter = SarifReporter(Path("bom.json"), mock.MagicMock())
+        reporter.emit(self._record(log.LogMessage("Invalid SBOM", "first")))
+        reporter.emit(self._record(log.LogMessage("Invalid SBOM", "second")))
+
+        rules = reporter.to_sarif()["runs"][0]["tool"]["driver"]["rules"]
+        self.assertEqual([r["id"] for r in rules], ["invalid-sbom"])
+        self.assertEqual(len(reporter.results), 2)
+
+    def test_absolute_path_becomes_file_uri(self):
+        path = Path(__file__).resolve()
+        reporter = SarifReporter(path, mock.MagicMock())
+        reporter.emit(self._record(log.LogMessage("Invalid SBOM", "x")))
+
+        uri = reporter.results[0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+        self.assertEqual(uri, path.as_uri())
+
+    def test_emit_with_frame(self):
+        reporter = SarifReporter(None, mock.MagicMock())
+        record = self._record(
+            log.LogMessage("Invalid SBOM", "x"), exc_info=(None, None, mock.MagicMock())
+        )
+        with mock.patch("traceback.extract_tb") as mock_extract_tb:
+            mock_extract_tb.return_value = [mock.MagicMock(filename="test.py", lineno=30)]
+            reporter.emit(record)
+
+        physical = reporter.results[0]["locations"][0]["physicalLocation"]
+        self.assertEqual(physical["artifactLocation"]["uri"], "test.py")
+        self.assertEqual(physical["region"]["startLine"], 30)
+
+    def test_no_location(self):
+        reporter = SarifReporter(None, mock.MagicMock())
+        reporter.emit(self._record(log.LogMessage("Invalid SBOM", "x")))
+        self.assertNotIn("locations", reporter.results[0])
+
+    def test_type_error(self):
+        reporter = SarifReporter(Path("bom.json"), mock.MagicMock())
+        with self.assertRaises(TypeError) as exc:
+            reporter.emit(self._record("String message"))
+        self.assertEqual("SarifFormatter cannot process string messages", exc.exception.args[0])
+
+    def test_close_writes_empty_run(self):
+        target = mock.MagicMock()
+        SarifReporter(Path("bom.json"), target).close()
+
+        sarif = json.loads(target.write.call_args[0][0])
+        self.assertEqual(sarif["version"], "2.1.0")
+        self.assertEqual(sarif["runs"][0]["results"], [])

@@ -52,6 +52,7 @@ These formats are currently supported:
 
 - [Jenkins warnings-ng-plugin](https://github.com/jenkinsci/warnings-ng-plugin)
 - [GitLab Code Quality](https://docs.gitlab.com/ee/ci/testing/code_quality.html#implement-a-custom-tool)
+- [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) (Static Analysis Results Interchange Format), e.g. for GitHub code scanning or Azure DevOps
 
 Examples:
 
@@ -61,4 +62,7 @@ cdx-ev validate bom.json --report-format warnings-ng --report-path report.json
 
 # Write only a report in GitLab Code Quality format to cq.json
 cdx-ev --quiet validate bom.json --report-format gitlab-code-quality --report-path cq.json
+
+# Write a SARIF report to results.sarif
+cdx-ev validate bom.json --report-format sarif --report-path results.sarif
 ```

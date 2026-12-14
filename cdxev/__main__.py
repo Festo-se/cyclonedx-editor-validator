@@ -548,7 +548,7 @@ def create_validation_parser(
             "Write results to a file in the specified format. Must be combined with the "
             "--report-path option."
         ),
-        choices=["warnings-ng", "gitlab-code-quality"],
+        choices=["warnings-ng", "gitlab-code-quality", "sarif"],
     )
     parser.add_argument(
         "--report-path",

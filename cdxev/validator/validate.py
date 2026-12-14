@@ -8,7 +8,11 @@ from pathlib import Path
 
 from cdxev.error import AppError
 from cdxev.log import LogMessage
-from cdxev.validator.customreports import GitLabCQReporter, WarningsNgReporter
+from cdxev.validator.customreports import (
+    GitLabCQReporter,
+    SarifReporter,
+    WarningsNgReporter,
+)
 from cdxev.validator.helper import ValidationIssue, validate_filename, validate_instance
 
 logger = logging.getLogger(__name__)
@@ -82,6 +86,10 @@ def validate_sbom(
     elif report_format == "gitlab-code-quality":
         # See comment above
         report_handler = GitLabCQReporter(file, t.cast(Path, report_path))
+        logger.addHandler(report_handler)
+    elif report_format == "sarif":
+        # See comment above
+        report_handler = SarifReporter(file, t.cast(Path, report_path))
         logger.addHandler(report_handler)
     try:
         if not errors:

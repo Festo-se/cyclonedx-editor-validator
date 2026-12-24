@@ -14,8 +14,6 @@ from cdxev.auxiliary.sbom_functions import (
     extract_components,
     extract_new_affects,
     get_all_bom_refs,
-    get_bom_refs_from_dependencies,
-    get_dependency_by_ref,
     get_identities_for_vulnerabilities,
     get_identity_for_vulnerability,
     make_bom_refs_unique,
@@ -682,61 +680,30 @@ def merge_tools(
 
 
 def merge_dependency(depedency_original: dict, dependency_new: dict) -> dict[str, t.Any]:
-    """
-    Function that merges the dependsOn lists of two dependencies uniquely into one.
-
-    Input:
-    depedencyOld:  dict of dependencies before merge
-    dependencyNew: dict of dependencies before merge
-
-    return: dict
-        dict of the merged dependencies
-    """
-    dependson_new = depedency_original.get("dependsOn", [])
-    for refs in dependency_new.get("dependsOn", []):
-        if refs not in dependson_new:
-            dependson_new.append(refs)
-    merged_dependency = {
-        "ref": depedency_original.get("ref", ""),
-        "dependsOn": dependson_new,
-    }
-    return merged_dependency
+    """Combine outgoing references in first-seen order without mutating either row."""
+    merged = {**dependency_new, **depedency_original}
+    # Shared rows historically carry an explicit list even when both omit it.
+    if depedency_original:
+        merged.setdefault("dependsOn", [])
+    for key in ("dependsOn", "provides"):
+        if key in merged:
+            targets = [*depedency_original.get(key, []), *dependency_new.get(key, [])]
+            merged[key] = list(dict.fromkeys(targets))
+    return merged
 
 
 def merge_dependency_lists(
     original_list_of_dependencies: t.Sequence[dict],
     new_list_of_dependencies: t.Sequence[dict],
-) -> t.List:
-    """
-    Function that merges two lists with dependencies. If a dependency appears in both lists, the
-    dependsOn entries will be compared and uniquely merged.
-
-    Input:
-    original_list_of_dependencies: List with dependencies
-    new_list_of_dependencies:   List with dependencies
-
-    Output:
-    list_of_merged_dependencies: List with the merged dict of dependencies
-    """
-
-    list_of_original_references = get_bom_refs_from_dependencies(original_list_of_dependencies)
-    list_of_new_references = get_bom_refs_from_dependencies(new_list_of_dependencies)
-    list_of_merged_dependencies = []
-    for reference in list_of_new_references:
-        if reference in list_of_original_references:
-            original_dependency = get_dependency_by_ref(reference, original_list_of_dependencies)
-            new_dependency = get_dependency_by_ref(reference, new_list_of_dependencies)
-            merged_dependency = merge_dependency(original_dependency, new_dependency)
-            list_of_merged_dependencies.append(merged_dependency)
-        else:
-            new_dependency = get_dependency_by_ref(reference, new_list_of_dependencies)
-            list_of_merged_dependencies.append(new_dependency)
-    list_of_new_references = get_bom_refs_from_dependencies(list_of_merged_dependencies)
-    for reference in list_of_original_references:
-        if reference not in list_of_new_references:
-            original_dependency = get_dependency_by_ref(reference, original_list_of_dependencies)
-            list_of_merged_dependencies.append(original_dependency)
-    return list_of_merged_dependencies
+) -> list[dict]:
+    """Fold every row for a unified ref, including repeated refs within one input."""
+    # Keep incoming rows first, but give original targets precedence within each row.
+    merged: dict[str, dict] = {row.get("ref", ""): {} for row in new_list_of_dependencies}
+    for dependencies in (original_list_of_dependencies, new_list_of_dependencies):
+        for row in dependencies:
+            ref = row.get("ref", "")
+            merged[ref] = merge_dependency(merged.get(ref, {}), row)
+    return list(merged.values())
 
 
 def merge_2_sboms(

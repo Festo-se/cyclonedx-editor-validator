@@ -4,7 +4,7 @@ import copy
 import json
 import unittest
 from collections import Counter
-from itertools import chain, combinations
+from itertools import chain, combinations, product
 from pathlib import Path
 from unittest.mock import patch
 
@@ -3110,6 +3110,72 @@ class TestMergeComponents(unittest.TestCase):
 
 
 class TestMergeDependencies(unittest.TestCase):
+    def test_unified_refs_keep_all_children(self) -> None:
+        for hierarchical, reverse in product((False, True), repeat=2):
+            with self.subTest(hierarchical=hierarchical, reverse=reverse):
+                primary = _build_sbom(
+                    [_build_component("shared", "s")],
+                    metadata_component=_build_component("a", "a"),
+                    dependencies=[{"ref": "a", "dependsOn": ["s"]}, {"ref": "s", "dependsOn": []}],
+                )
+                rows = [{"ref": "s1", "dependsOn": ["x"]}, {"ref": "s2", "dependsOn": ["y"]}]
+                secondary = _build_sbom(
+                    [
+                        _build_component("shared", "s1"),
+                        _build_component("shared", "s2"),
+                        _build_component("x", "x"),
+                        _build_component("y", "y"),
+                    ],
+                    metadata_component=_build_component("b", "b"),
+                    dependencies=[
+                        {"ref": "b", "dependsOn": ["s1", "s2"]},
+                        *(reversed(rows) if reverse else rows),
+                    ],
+                )
+                result = merge.merge([primary, secondary], hierarchical=hierarchical)
+                deps = result["dependencies"]
+                shared = [row for row in deps if row["ref"] == "s"]
+                self.assertEqual(len(shared), 1)
+                self.assertCountEqual(shared[0]["dependsOn"], ["x", "y"])
+                parent = next(row for row in deps if row["ref"] == "b")
+                self.assertEqual(parent["dependsOn"], ["s"])
+
+    def test_repeated_leaf_rows_collapse_to_one(self) -> None:
+        leaf = {"ref": "s", "dependsOn": []}
+        self.assertEqual(merge.merge_dependency_lists([leaf], [leaf, leaf]), [leaf])
+
+    def test_only_shared_rows_gain_an_explicit_empty_list(self) -> None:
+        self.assertEqual(
+            merge.merge_dependency_lists([{"ref": "a"}, {"ref": "s"}], [{"ref": "s"}]),
+            [{"ref": "s", "dependsOn": []}, {"ref": "a"}],
+        )
+
+    def test_provides_stays_separate_from_depends_on(self) -> None:
+        original = [{"ref": "s", "provides": ["x"]}]
+        incoming = [{"ref": "s", "provides": ["x", "y"], "dependsOn": ["z"]}]
+        self.assertEqual(
+            merge.merge_dependency_lists(original, incoming),
+            [{"ref": "s", "provides": ["x", "y"], "dependsOn": ["z"]}],
+        )
+
+    def test_dependency_order_and_distinct_targets(self) -> None:
+        original = [
+            {"ref": "a"},
+            {"ref": "s", "dependsOn": ["x"]},
+            {"ref": "s", "dependsOn": ["y"]},
+        ]
+        incoming = [{"ref": "b", "dependsOn": ["s", "s"]}, {"ref": "s", "dependsOn": ["x", "z"]}]
+        before = copy.deepcopy((original, incoming))
+        self.assertEqual(
+            merge.merge_dependency_lists(original, incoming),
+            [
+                {"ref": "b", "dependsOn": ["s"]},
+                {"ref": "s", "dependsOn": ["x", "y", "z"]},
+                {"ref": "a"},
+            ],
+        )
+        self.assertEqual((original, incoming), before)
+
     def test_only_first_sbom_contains_dependencies(self) -> None:
         governing_program = helper.load_governing_program()
         sub_program = helper.load_sub_program()

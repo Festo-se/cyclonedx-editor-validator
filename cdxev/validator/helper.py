@@ -190,6 +190,8 @@ def validate_instance(
             continue
         errors.update(_normalize_error(error, instance))
     errors.update(_validate_license_expressions(instance))
+    if schema_path is None:
+        warnings.update(_self_dependency_warnings(instance))
 
     def sort_key(issue: ValidationIssue) -> tuple[str, str, str]:
         return issue.location, issue.keyword, issue.message
@@ -198,6 +200,28 @@ def validate_instance(
         errors=tuple(sorted(errors, key=sort_key)),
         warnings=tuple(sorted(warnings, key=sort_key)),
     )
+
+
+def _self_dependency_warnings(instance: dict[str, t.Any]) -> t.Iterator[ValidationIssue]:
+    dependencies = instance.get("dependencies")
+    if not isinstance(dependencies, list):
+        return
+    for index, dependency in enumerate(dependencies):
+        if not isinstance(dependency, dict):
+            continue
+        ref = dependency.get("ref")
+        targets = dependency.get("dependsOn")
+        if not isinstance(ref, str) or not ref or not isinstance(targets, list):
+            continue
+        for position, target in enumerate(targets):
+            if target == ref:
+                path = ("dependencies", index, "dependsOn", position)
+                yield ValidationIssue(
+                    path=path,
+                    message=f"{format_json_path(path)}: The dependency lists itself in dependsOn.",
+                    keyword="selfDependency",
+                    subject=None,
+                )
 
 
 def _validate_license_expressions(instance: dict[str, t.Any]) -> list[ValidationIssue]:

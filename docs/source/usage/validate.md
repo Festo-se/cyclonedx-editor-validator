@@ -32,6 +32,12 @@ For all built-in schemas, the tool determines the CycloneDX version from the inp
 | `strict`  | 1.2 to 1.3                   |
 | `custom`  | 1.3 to 1.7                   |
 
+## Direct self-dependencies
+
+With a built-in schema, `validate` warns when a dependency lists its own `ref` in `dependsOn`.
+The warning points to the matching entry, for example `$.dependencies[1].dependsOn[0]`.
+It does not change the exit code or flag cycles through other components.
+
 ## Validation of filename
 
 The tool, by default, also validates the filename of the SBOM. Which filenames are accepted depends on several command-line options:

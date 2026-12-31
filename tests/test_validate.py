@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from cdxev.error import AppError
-from cdxev.validator.helper import validate_filename
+from cdxev.validator.helper import validate_filename, validate_instance
 from cdxev.validator.validate import validate_sbom
 
 path_to_folder_with_test_sboms = "tests/auxiliary/test_validate_sboms/"
@@ -700,6 +700,43 @@ class TestValidateComponents(unittest.TestCase):
 
 
 class TestValidateDependencies(unittest.TestCase):
+    def test_self_dependency_warns_at_the_matching_entry(self) -> None:
+        sbom = get_test_sbom()
+        row = sbom["dependencies"][1]
+        row["dependsOn"].append(row["ref"])
+        result = validate_instance(sbom, sbom["specVersion"], "default", None)
+        self.assertFalse(result.errors)
+        self.assertEqual(len(result.warnings), 1)
+        warning = result.warnings[0]
+        self.assertEqual(warning.location, "$.dependencies[1].dependsOn[1]")
+        self.assertIn(warning.location, warning.message)
+        self.assertIn("itself", warning.message)
+
+    def test_indirect_cycle_is_not_a_self_dependency(self) -> None:
+        sbom = get_test_sbom()
+        sbom["dependencies"][1]["dependsOn"].append(sbom["dependencies"][0]["ref"])
+        result = validate_instance(sbom, sbom["specVersion"], "default", None)
+        self.assertFalse(result.errors)
+        self.assertFalse(result.warnings)
+
+    def test_malformed_dependencies_keep_the_schema_errors(self) -> None:
+        sbom = get_test_sbom()
+        for dependencies in (None, [None], [{}], [{"ref": "a", "dependsOn": "a"}]):
+            with self.subTest(dependencies=dependencies):
+                sbom["dependencies"] = dependencies
+                result = validate_instance(sbom, sbom["specVersion"], "default", None)
+                self.assertTrue(result.errors)
+                self.assertFalse(result.warnings)
+
+    def test_supplied_schema_does_not_check_for_self_dependencies(self) -> None:
+        sbom = get_test_sbom()
+        sbom["dependencies"] = [{"ref": "a", "dependsOn": ["a"]}]
+        with tempfile.TemporaryDirectory() as directory:
+            schema = Path(directory) / "schema.json"
+            schema.write_text("{}", encoding="utf-8")
+            result = validate_instance(sbom, sbom["specVersion"], None, schema)
+        self.assertFalse(result.warnings)
+
     def test_dependencies_missing(self) -> None:
         for spec_version in list_of_spec_versions:
             sbom = get_test_sbom()
